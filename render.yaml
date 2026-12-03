@@ -1,0 +1,49 @@
+# Render Blueprint for File Vault.
+# Put this file in the ROOT of your GitHub repo (next to requirements.txt and the web/ folder).
+# Render dashboard -> New -> Blueprint -> pick your repo -> Apply.
+services:
+  - type: web
+    name: file-vault
+    runtime: python
+    plan: starter            # persistent disks need a paid plan (free has no disk)
+    region: singapore        # closest to Pakistan: singapore | frankfurt | oregon | ohio | virginia
+    buildCommand: pip install -r requirements.txt
+    # PUBLIC_URL falls back to Render's own URL, so verification links and secure cookies just work.
+    # If you add a custom domain later, set PUBLIC_URL yourself and it will be used instead.
+    startCommand: >-
+      export PUBLIC_URL="${PUBLIC_URL:-$RENDER_EXTERNAL_URL}" &&
+      gunicorn --chdir web app:app
+      --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /
+    autoDeploy: true         # redeploy on every push to the branch
+    disk:
+      name: vault-data
+      mountPath: /var/data   # must match DATA_DIR below
+      sizeGB: 10
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: SECRET_KEY
+        generateValue: true  # random, created once, kept across deploys
+      - key: DATA_DIR
+        value: /var/data
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ALLOW_REGISTRATION
+        value: "1"           # set to "0" after you create your account
+      - key: MAX_UPLOAD_MB
+        value: "500"
+      - key: USER_QUOTA_MB
+        value: "2048"
+      # Real verification emails (otherwise links only appear in the Render logs).
+      # Add these in the Render dashboard -> Environment, or uncomment and fill in:
+      # - key: SMTP_HOST
+      #   value: smtp.gmail.com
+      # - key: SMTP_PORT
+      #   value: "587"
+      # - key: SMTP_USER
+      #   value: you@gmail.com
+      # - key: SMTP_PASSWORD
+      #   sync: false
+      # - key: SMTP_FROM
+      #   value: you@gmail.com
